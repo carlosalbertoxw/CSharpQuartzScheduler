@@ -34,7 +34,7 @@ Proyecto hermano en Java: [JavaQuartzScheduler](https://github.com/carlosalberto
 │   ├── RoutinesServiceCollectionExtensions.cs # AddRoutines(): servicios, opciones validadas, jobs y triggers
 │   ├── appsettings.json                    # Rutinas, reportes y logging
 │   ├── appsettings.Development.json        # Logging en nivel Debug para desarrollo
-│   ├── packages.lock.json                  # Versiones exactas de las dependencias (también en las pruebas)
+│   ├── packages.lock.json                  # Versiones exactas de las dependencias, también las transitivas
 │   ├── Properties/
 │   │   └── launchSettings.json             # `dotnet run` arranca en entorno Development
 │   ├── Configuration/
@@ -220,7 +220,7 @@ El workflow `.github/workflows/build.yml` restaura con `--locked-mode`, valida e
 
 ### Dependencias
 
-- Cada proyecto tiene un `packages.lock.json` con las versiones exactas, también las transitivas. Si cambias un `PackageReference`, ejecuta `dotnet restore` y versiona el lock file actualizado; el CI falla si no coinciden.
+- El proyecto principal tiene un `packages.lock.json` con las versiones exactas, también las transitivas. Si cambias uno de sus `PackageReference`, ejecuta `dotnet restore` y versiona el lock file actualizado; el CI falla si no coinciden. El proyecto de pruebas no tiene lock file: incluiría las dependencias del proyecto principal, y Dependabot no lo actualiza cuando sube un paquete de ese proyecto.
 - Dependabot propone una vez al mes un PR con los parches y versiones menores (NuGet y GitHub Actions). `dependabot-automerge.yml` activa el auto-merge en esos PR, que se fusionan solos cuando el CI está en verde; cada versión mayor llega en su propio PR para revisarla a mano.
 - `Microsoft.Extensions.*`, `Serilog.Extensions.Hosting` y `Serilog.Settings.Configuration` siguen la versión mayor de .NET, así que Dependabot no propone sus versiones mayores mientras el proyecto apunte a `net10.0`.
 

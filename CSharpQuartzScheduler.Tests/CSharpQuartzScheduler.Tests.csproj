@@ -3,6 +3,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!-- Sin lock file: incluiría las dependencias del proyecto principal, y Dependabot no lo
+         actualiza cuando sube un paquete de ese proyecto, así que esos PR fallarían en CI. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <ItemGroup>

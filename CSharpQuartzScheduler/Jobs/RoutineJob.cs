@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CSharpQuartzScheduler.Services;
 using Quartz;
 
@@ -11,7 +12,8 @@ namespace CSharpQuartzScheduler.Jobs;
 ///   se solape con la siguiente (por job, no entre rutinas distintas).
 /// - Las excepciones se re-lanzan como <see cref="JobExecutionException"/>; Quartz las
 ///   registra una sola vez y aplica su política de reintento.
-/// - Cada línea de log escrita durante la ejecución lleva la propiedad <c>Routine</c>.
+/// - Cada línea de log escrita durante la ejecución lleva las propiedades <c>Routine</c> y
+///   <c>FireInstanceId</c> (identificador de esa ejecución), y al terminar se registra la duración.
 /// </para>
 /// </summary>
 /// <param name="services">Proveedor del scope que Quartz crea para cada ejecución.</param>
@@ -27,7 +29,12 @@ public sealed class RoutineJob(IServiceProvider services, ILogger<RoutineJob> lo
         ArgumentNullException.ThrowIfNull(context);
 
         var jobKey = context.JobDetail.Key;
-        using var scope = logger.BeginScope(new Dictionary<string, object> { ["Routine"] = jobKey.ToString() });
+        using var scope = logger.BeginScope(new Dictionary<string, object>
+        {
+            ["Routine"] = jobKey.ToString(),
+            ["FireInstanceId"] = context.FireInstanceId,
+        });
+        var started = Stopwatch.GetTimestamp();
 
         try
         {
@@ -38,18 +45,23 @@ public sealed class RoutineJob(IServiceProvider services, ILogger<RoutineJob> lo
 
             var routineService = services.GetRequiredKeyedService<IRoutineService>(key);
             await routineService.RunAsync(cancellationToken);
+
+            logger.LogInformation("Rutina completada en {ElapsedMs} ms.", ElapsedMs(started));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // Apagado ordenado: no es un error, no reintentar.
-            logger.LogWarning("Job cancelado por apagado del host.");
+            logger.LogWarning("Rutina cancelada por apagado del host tras {ElapsedMs} ms.", ElapsedMs(started));
         }
         catch (Exception ex)
         {
-            // Quartz registra el error (JobRunShell, nivel Error) con la clave del job: aquí no
-            // se registra para no duplicarlo. RefireImmediately queda en false: el siguiente
-            // disparo del cron lo reintenta.
-            throw new JobExecutionException(ex);
+            // Quartz registra el error (JobRunShell, nivel Error) fuera del scope de log, así que el
+            // mensaje lleva la duración y el identificador de la ejecución para poder relacionarlo.
+            // RefireImmediately queda en false: el siguiente disparo del cron lo reintenta.
+            throw new JobExecutionException(
+                $"La rutina {jobKey} falló tras {ElapsedMs(started)} ms (ejecución {context.FireInstanceId}).", ex);
         }
     }
+
+    private static long ElapsedMs(long started) => (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
 }

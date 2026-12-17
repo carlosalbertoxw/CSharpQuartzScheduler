@@ -4,9 +4,21 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Parches y menores en un solo PR (se fusiona solo con el CI en verde); cada versión mayor
+    # llega en su propio PR para revisarla a mano.
     groups:
       nuget:
         patterns: [ "*" ]
+        update-types: [ "minor", "patch" ]
+    ignore:
+      # Estos paquetes siguen la versión mayor de .NET: se mantienen en 10.x mientras el
+      # proyecto apunte a net10.0 (LTS). Al migrar de framework, actualízalos junto con él.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "Serilog.Extensions.Hosting"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "Serilog.Settings.Configuration"
+        update-types: [ "version-update:semver-major" ]
 
   - package-ecosystem: github-actions
     directory: /
@@ -15,3 +27,4 @@ updates:
     groups:
       github-actions:
         patterns: [ "*" ]
+        update-types: [ "minor", "patch" ]

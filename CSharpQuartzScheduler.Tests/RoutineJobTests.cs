@@ -11,6 +11,7 @@ namespace CSharpQuartzScheduler.Tests;
 public class RoutineJobTests
 {
     private const string ServiceKey = "Test";
+    private const string FireInstanceId = "fire-1";
 
     private readonly IRoutineService _routineService = Substitute.For<IRoutineService>();
 
@@ -37,6 +38,7 @@ public class RoutineJobTests
         var context = Substitute.For<IJobExecutionContext>();
         context.MergedJobDataMap.Returns(dataMap);
         context.JobDetail.Returns(jobDetail);
+        context.FireInstanceId.Returns(FireInstanceId);
         return context;
     }
 
@@ -61,6 +63,8 @@ public class RoutineJobTests
 
         Assert.Same(failure, ex.InnerException);
         Assert.False(ex.RefireImmediately);
+        // El mensaje permite relacionar el error que registra Quartz con la ejecución.
+        Assert.Contains(FireInstanceId, ex.Message);
     }
 
     [Fact]

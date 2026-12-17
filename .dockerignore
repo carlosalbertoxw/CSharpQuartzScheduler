@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/logs/
+**/reports/
+**/TestResults/
+**/*.user
+.git/
+.github/
+.vs/
+CSharpQuartzScheduler.Tests/

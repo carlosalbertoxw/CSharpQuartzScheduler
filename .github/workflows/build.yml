@@ -16,14 +16,16 @@ jobs:
         os: [ ubuntu-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      # Acciones fijadas por SHA (el comentario indica la versión); Dependabot las actualiza.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
+      # --locked-mode falla si packages.lock.json no coincide con los .csproj.
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore --locked-mode
 
       - name: Formato
         run: dotnet format --verify-no-changes --no-restore
